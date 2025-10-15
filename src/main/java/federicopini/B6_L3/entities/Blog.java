@@ -23,7 +23,7 @@ public class Blog {
     @Column(name ="tempo_di_lettura")
     private int tempoDiLettura;
 
-    @OneToOne
+    @ManyToOne
     private Autore autore;
 
     public Blog (String categoria,String titolo,String contenuto, int tempo,Autore autore){
