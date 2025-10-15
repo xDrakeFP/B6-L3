@@ -1,0 +1,11 @@
+package federicopini.B6_L3.repos;
+
+import federicopini.B6_L3.entities.Blog;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.UUID;
+
+@Repository
+public interface BlogRepo extends JpaRepository<Blog, UUID> {
+}
