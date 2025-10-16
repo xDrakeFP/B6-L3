@@ -1,6 +1,8 @@
 package federicopini.B6_L3.services;
 
 
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
 import federicopini.B6_L3.entities.Autore;
 import federicopini.B6_L3.exceptions.BadRequestException;
 import federicopini.B6_L3.exceptions.NotFoundException;
@@ -14,16 +16,22 @@ import org.springframework.data.domain.Sort;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @Slf4j
 public class AutoreService {
 
+    private static final long MAX_SIZE = 5 * 1024 * 1024; // 5 MB
+    private static final List<String> ALLOWED_TYPES = List.of("image/png", "image/jpeg");
+
     @Autowired
     private AutoreRepo autoreRepo;
+    @Autowired
+    private Cloudinary cloudinary;
 
 
     public Page<Autore> findAll(int pageNumber, int pageSize, String sortBy){
@@ -69,5 +77,22 @@ public class AutoreService {
     public void findByIdAndDelete(UUID autoreId) {
         Autore found = this.findById(autoreId);
         this.autoreRepo.delete(found);
+    }
+
+    public Autore findByIdAndChangeAvatar(MultipartFile file, UUID id) {
+        if(file.isEmpty()) throw new BadRequestException("File vuoto!");
+        if(file.getSize() > MAX_SIZE) throw new BadRequestException("File troppo grande (inserisci un file sotto i 5 MB)");
+        if(!ALLOWED_TYPES.contains(file.getContentType())) throw new BadRequestException("I formati permessi sono jpeg e png!");
+
+        Autore found = autoreRepo.findById(id).orElseThrow(()-> new NotFoundException(id));
+
+        try {
+            Map result = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.emptyMap());
+            String imageURL = (String) result.get("url");
+            found.setAvatar(imageURL);
+            return found;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }

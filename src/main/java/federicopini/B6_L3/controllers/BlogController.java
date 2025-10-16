@@ -1,11 +1,14 @@
 package federicopini.B6_L3.controllers;
 
 import federicopini.B6_L3.entities.Blog;
+import federicopini.B6_L3.exceptions.ValidationException;
 import federicopini.B6_L3.payloads.NewBlogPayload;
 import federicopini.B6_L3.services.BlogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -31,11 +34,18 @@ public class BlogController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Blog createBlog(@RequestBody NewBlogPayload body){
+    public Blog createBlog(@RequestBody @Validated NewBlogPayload body, BindingResult validationResult){
+        if(validationResult.hasErrors()) {
+            throw new ValidationException(validationResult.getFieldErrors().stream().map(fieldError -> fieldError.getDefaultMessage()).toList());
+        }
         return this.blogService.saveBlog(body);
     }
     @PutMapping("/{blogId}")
-    public Blog getBlogByIdAndUpdate(@PathVariable UUID blogId, @RequestBody NewBlogPayload body){
+    public Blog getBlogByIdAndUpdate(@PathVariable UUID blogId, @RequestBody @Validated NewBlogPayload body, BindingResult validationResult){
+        if(validationResult.hasErrors()){
+            throw new ValidationException(validationResult.getFieldErrors().stream().map(fieldError -> fieldError.getDefaultMessage()).toList());
+        }
+
         return this.blogService.findByIdAndUpdate(blogId, body);
     }
 
